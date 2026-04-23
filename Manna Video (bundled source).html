@@ -1,0 +1,2189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Manna — One button. Any question.</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f4f1ea; overflow: hidden; -webkit-text-size-adjust: 100%; }
+  #root { position: absolute; inset: 0; }
+  @media (max-width: 640px) {
+    button { touch-action: manipulation; }
+  }
+</style>
+<template id="__bundler_thumbnail" data-bg-color="#f4f1ea">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#f4f1ea"/>
+    <!-- device silhouette -->
+    <g transform="translate(600,400)">
+      <rect x="-90" y="-200" width="180" height="400" rx="34"
+            fill="none" stroke="#0e0e0c" stroke-width="3"/>
+      <circle cx="0" cy="60" r="50" fill="#0e0e0c"/>
+      <text x="0" y="66" text-anchor="middle" fill="#f4f1ea"
+            font-family="Helvetica, Arial, sans-serif"
+            font-size="14" font-weight="500" letter-spacing="4">ASK</text>
+      <!-- sound arcs above -->
+      <path d="M -60 -90 Q 0 -130 60 -90" fill="none" stroke="#0e0e0c" stroke-width="2"/>
+      <path d="M -40 -110 Q 0 -140 40 -110" fill="none" stroke="#0e0e0c" stroke-width="2"/>
+    </g>
+    <text x="600" y="700" text-anchor="middle" fill="#0e0e0c"
+          font-family="Helvetica, Arial, sans-serif"
+          font-size="28" font-weight="300" letter-spacing="-0.5">One button. Any question.</text>
+    <text x="600" y="740" text-anchor="middle" fill="#8a857a"
+          font-family="Helvetica, Arial, sans-serif"
+          font-size="14" letter-spacing="4">M  A  N  N  A</text>
+  </svg>
+</template>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="env,react">
+
+// ==== animations.jsx ====
+
+// animations.jsx
+// Reusable animation starter: Stage, Timeline, Sprite, easing helpers.
+// Usage (in an HTML file that loads React + Babel):
+//
+//   <Stage width={1280} height={720} duration={10} background="#f6f4ef">
+//     <MyScene />
+//   </Stage>
+//
+// Inside <Stage>, any child can call useTime() to read the current
+// playhead (seconds). Or wrap content in <Sprite start={1} end={4}>...</Sprite>
+// to only render during that window -- children receive a `localTime` and
+// `progress` via the useSprite() hook.
+//
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Easing functions (hand-rolled, Popmotion-style) ─────────────────────────
+// All easings take t ∈ [0,1] and return eased t ∈ [0,1] (may overshoot for back/elastic).
+const Easing = {
+  linear: (t) => t,
+
+  // Quad
+  easeInQuad:    (t) => t * t,
+  easeOutQuad:   (t) => t * (2 - t),
+  easeInOutQuad: (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+
+  // Cubic
+  easeInCubic:    (t) => t * t * t,
+  easeOutCubic:   (t) => (--t) * t * t + 1,
+  easeInOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1),
+
+  // Quart
+  easeInQuart:    (t) => t * t * t * t,
+  easeOutQuart:   (t) => 1 - (--t) * t * t * t,
+  easeInOutQuart: (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - 8 * (--t) * t * t * t),
+
+  // Expo
+  easeInExpo:  (t) => (t === 0 ? 0 : Math.pow(2, 10 * (t - 1))),
+  easeOutExpo: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
+  easeInOutExpo: (t) => {
+    if (t === 0) return 0;
+    if (t === 1) return 1;
+    if (t < 0.5) return 0.5 * Math.pow(2, 20 * t - 10);
+    return 1 - 0.5 * Math.pow(2, -20 * t + 10);
+  },
+
+  // Sine
+  easeInSine:    (t) => 1 - Math.cos((t * Math.PI) / 2),
+  easeOutSine:   (t) => Math.sin((t * Math.PI) / 2),
+  easeInOutSine: (t) => -(Math.cos(Math.PI * t) - 1) / 2,
+
+  // Back (overshoot)
+  easeOutBack: (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  },
+  easeInBack: (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return c3 * t * t * t - c1 * t * t;
+  },
+  easeInOutBack: (t) => {
+    const c1 = 1.70158, c2 = c1 * 1.525;
+    return t < 0.5
+      ? (Math.pow(2 * t, 2) * ((c2 + 1) * 2 * t - c2)) / 2
+      : (Math.pow(2 * t - 2, 2) * ((c2 + 1) * (t * 2 - 2) + c2) + 2) / 2;
+  },
+
+  // Elastic
+  easeOutElastic: (t) => {
+    const c4 = (2 * Math.PI) / 3;
+    if (t === 0) return 0;
+    if (t === 1) return 1;
+    return Math.pow(2, -10 * t) * Math.sin((t * 10 - 0.75) * c4) + 1;
+  },
+};
+
+// ── Core interpolation helpers ──────────────────────────────────────────────
+
+// Clamp a value to [min, max]
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+// interpolate([0, 0.5, 1], [0, 100, 50], ease?) -> fn(t)
+// Popmotion-style: linearly maps t across input keyframes to output values,
+// with optional easing per segment (single fn or array of fns).
+function interpolate(input, output, ease = Easing.linear) {
+  return (t) => {
+    if (t <= input[0]) return output[0];
+    if (t >= input[input.length - 1]) return output[output.length - 1];
+    for (let i = 0; i < input.length - 1; i++) {
+      if (t >= input[i] && t <= input[i + 1]) {
+        const span = input[i + 1] - input[i];
+        const local = span === 0 ? 0 : (t - input[i]) / span;
+        const easeFn = Array.isArray(ease) ? (ease[i] || Easing.linear) : ease;
+        const eased = easeFn(local);
+        return output[i] + (output[i + 1] - output[i]) * eased;
+      }
+    }
+    return output[output.length - 1];
+  };
+}
+
+// animate({from, to, start, end, ease})(t) — simpler single-segment tween.
+// Returns `from` before `start`, `to` after `end`.
+function animate({ from = 0, to = 1, start = 0, end = 1, ease = Easing.easeInOutCubic }) {
+  return (t) => {
+    if (t <= start) return from;
+    if (t >= end) return to;
+    const local = (t - start) / (end - start);
+    return from + (to - from) * ease(local);
+  };
+}
+
+// ── Timeline context ────────────────────────────────────────────────────────
+
+const TimelineContext = React.createContext({ time: 0, duration: 10, playing: false });
+
+const useTime = () => React.useContext(TimelineContext).time;
+const useTimeline = () => React.useContext(TimelineContext);
+
+// ── Sprite ──────────────────────────────────────────────────────────────────
+// Renders children only when the playhead is inside [start, end]. Provides
+// a sub-context with `localTime` (seconds since start) and `progress` (0..1).
+//
+//   <Sprite start={2} end={5}>
+//     {({ localTime, progress }) => <Thing x={progress * 100} />}
+//   </Sprite>
+//
+// Or as a plain wrapper — children can call useSprite() themselves.
+
+const SpriteContext = React.createContext({ localTime: 0, progress: 0, duration: 0 });
+const useSprite = () => React.useContext(SpriteContext);
+
+function Sprite({ start = 0, end = Infinity, children, keepMounted = false }) {
+  const { time } = useTimeline();
+  const visible = time >= start && time <= end;
+  if (!visible && !keepMounted) return null;
+
+  const duration = end - start;
+  const localTime = Math.max(0, time - start);
+  const progress = duration > 0 && isFinite(duration)
+    ? clamp(localTime / duration, 0, 1)
+    : 0;
+
+  const value = { localTime, progress, duration, visible };
+
+  return (
+    <SpriteContext.Provider value={value}>
+      {typeof children === 'function' ? children(value) : children}
+    </SpriteContext.Provider>
+  );
+}
+
+// ── Sample sprite components ────────────────────────────────────────────────
+
+// TextSprite: fades/slides text in on entry, holds, then fades out on exit.
+// Props: text, x, y, size, color, font, entryDur, exitDur, align
+function TextSprite({
+  text,
+  x = 0, y = 0,
+  size = 48,
+  color = '#111',
+  font = 'Inter, system-ui, sans-serif',
+  weight = 600,
+  entryDur = 0.45,
+  exitDur = 0.35,
+  entryEase = Easing.easeOutBack,
+  exitEase = Easing.easeInCubic,
+  align = 'left',
+  letterSpacing = '-0.01em',
+}) {
+  const { localTime, duration } = useSprite();
+  const exitStart = Math.max(0, duration - exitDur);
+
+  let opacity = 1;
+  let ty = 0;
+
+  if (localTime < entryDur) {
+    const t = entryEase(clamp(localTime / entryDur, 0, 1));
+    opacity = t;
+    ty = (1 - t) * 16;
+  } else if (localTime > exitStart) {
+    const t = exitEase(clamp((localTime - exitStart) / exitDur, 0, 1));
+    opacity = 1 - t;
+    ty = -t * 8;
+  }
+
+  const translateX = align === 'center' ? '-50%' : align === 'right' ? '-100%' : '0';
+
+  return (
+    <div style={{
+      position: 'absolute',
+      left: x, top: y,
+      transform: `translate(${translateX}, ${ty}px)`,
+      opacity,
+      fontFamily: font,
+      fontSize: size,
+      fontWeight: weight,
+      color,
+      letterSpacing,
+      whiteSpace: 'pre',
+      lineHeight: 1.1,
+      willChange: 'transform, opacity',
+    }}>
+      {text}
+    </div>
+  );
+}
+
+// ImageSprite: scales + fades in; optional Ken Burns drift during hold.
+function ImageSprite({
+  src,
+  x = 0, y = 0,
+  width = 400, height = 300,
+  entryDur = 0.6,
+  exitDur = 0.4,
+  kenBurns = false,
+  kenBurnsScale = 1.08,
+  radius = 12,
+  fit = 'cover',
+  placeholder = null, // {label: string} for striped placeholder
+}) {
+  const { localTime, duration } = useSprite();
+  const exitStart = Math.max(0, duration - exitDur);
+
+  let opacity = 1;
+  let scale = 1;
+
+  if (localTime < entryDur) {
+    const t = Easing.easeOutCubic(clamp(localTime / entryDur, 0, 1));
+    opacity = t;
+    scale = 0.96 + 0.04 * t;
+  } else if (localTime > exitStart) {
+    const t = Easing.easeInCubic(clamp((localTime - exitStart) / exitDur, 0, 1));
+    opacity = 1 - t;
+    scale = (kenBurns ? kenBurnsScale : 1) + 0.02 * t;
+  } else if (kenBurns) {
+    const holdSpan = exitStart - entryDur;
+    const holdT = holdSpan > 0 ? (localTime - entryDur) / holdSpan : 0;
+    scale = 1 + (kenBurnsScale - 1) * holdT;
+  }
+
+  const content = placeholder ? (
+    <div style={{
+      width: '100%', height: '100%',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'repeating-linear-gradient(135deg, #e9e6df 0 10px, #dcd8cf 10px 20px)',
+      color: '#6b6458',
+      fontFamily: 'JetBrains Mono, ui-monospace, monospace',
+      fontSize: 13,
+      letterSpacing: '0.04em',
+      textTransform: 'uppercase',
+    }}>
+      {placeholder.label || 'image'}
+    </div>
+  ) : (
+    <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: fit, display: 'block' }} />
+  );
+
+  return (
+    <div style={{
+      position: 'absolute',
+      left: x, top: y,
+      width, height,
+      opacity,
+      transform: `scale(${scale})`,
+      transformOrigin: 'center',
+      borderRadius: radius,
+      overflow: 'hidden',
+      willChange: 'transform, opacity',
+    }}>
+      {content}
+    </div>
+  );
+}
+
+// RectSprite: simple rectangle that animates position/size/color via props.
+// Useful demo primitive — takes a `render` fn for per-frame customization.
+function RectSprite({
+  x = 0, y = 0,
+  width = 100, height = 100,
+  color = '#111',
+  radius = 8,
+  entryDur = 0.4,
+  exitDur = 0.3,
+  render, // optional: (ctx) => style overrides
+}) {
+  const spriteCtx = useSprite();
+  const { localTime, duration } = spriteCtx;
+  const exitStart = Math.max(0, duration - exitDur);
+
+  let opacity = 1;
+  let scale = 1;
+
+  if (localTime < entryDur) {
+    const t = Easing.easeOutBack(clamp(localTime / entryDur, 0, 1));
+    opacity = clamp(localTime / entryDur, 0, 1);
+    scale = 0.4 + 0.6 * t;
+  } else if (localTime > exitStart) {
+    const t = Easing.easeInQuad(clamp((localTime - exitStart) / exitDur, 0, 1));
+    opacity = 1 - t;
+    scale = 1 - 0.15 * t;
+  }
+
+  const overrides = render ? render(spriteCtx) : {};
+
+  return (
+    <div style={{
+      position: 'absolute',
+      left: x, top: y,
+      width, height,
+      background: color,
+      borderRadius: radius,
+      opacity,
+      transform: `scale(${scale})`,
+      transformOrigin: 'center',
+      willChange: 'transform, opacity',
+      ...overrides,
+    }} />
+  );
+}
+
+
+function Stage({
+  width = 1280,
+  height = 720,
+  duration = 10,
+  background = '#f6f4ef',
+  fps = 60,
+  loop = true,
+  autoplay = true,
+  persistKey = 'animstage',
+  children,
+}) {
+  const [time, setTime] = React.useState(() => {
+    try {
+      const v = parseFloat(localStorage.getItem(persistKey + ':t') || '0');
+      return isFinite(v) ? clamp(v, 0, duration) : 0;
+    } catch { return 0; }
+  });
+  const [playing, setPlaying] = React.useState(autoplay);
+  const [hoverTime, setHoverTime] = React.useState(null);
+  const [scale, setScale] = React.useState(1);
+
+  const stageRef = React.useRef(null);
+  const canvasRef = React.useRef(null);
+  const rafRef = React.useRef(null);
+  const lastTsRef = React.useRef(null);
+
+  // Persist playhead
+  React.useEffect(() => {
+    try { localStorage.setItem(persistKey + ':t', String(time)); } catch {}
+  }, [time, persistKey]);
+
+  // Auto-scale to fit viewport
+  React.useEffect(() => {
+    if (!stageRef.current) return;
+    const el = stageRef.current;
+    const measure = () => {
+      const barH = 44; // playback bar height
+      const s = Math.min(
+        el.clientWidth / width,
+        (el.clientHeight - barH) / height
+      );
+      setScale(Math.max(0.05, s));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [width, height]);
+
+  // Animation loop
+  React.useEffect(() => {
+    if (!playing) {
+      lastTsRef.current = null;
+      return;
+    }
+    const step = (ts) => {
+      if (lastTsRef.current == null) lastTsRef.current = ts;
+      const dt = (ts - lastTsRef.current) / 1000;
+      lastTsRef.current = ts;
+      setTime((t) => {
+        let next = t + dt;
+        if (next >= duration) {
+          if (loop) next = next % duration;
+          else { next = duration; setPlaying(false); }
+        }
+        return next;
+      });
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      lastTsRef.current = null;
+    };
+  }, [playing, duration, loop]);
+
+  // Keyboard: space = play/pause, ← → = seek
+  React.useEffect(() => {
+    const onKey = (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setPlaying(p => !p);
+      } else if (e.code === 'ArrowLeft') {
+        setTime(t => clamp(t - (e.shiftKey ? 1 : 0.1), 0, duration));
+      } else if (e.code === 'ArrowRight') {
+        setTime(t => clamp(t + (e.shiftKey ? 1 : 0.1), 0, duration));
+      } else if (e.key === '0' || e.code === 'Home') {
+        setTime(0);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [duration]);
+
+  const displayTime = hoverTime != null ? hoverTime : time;
+
+  const ctxValue = React.useMemo(
+    () => ({ time: displayTime, duration, playing, setTime, setPlaying }),
+    [displayTime, duration, playing]
+  );
+
+  return (
+    <div
+      ref={stageRef}
+      style={{
+        position: 'absolute', inset: 0,
+        display: 'flex', flexDirection: 'column',
+        alignItems: 'center',
+        background: '#0a0a0a',
+        fontFamily: 'Inter, system-ui, sans-serif',
+      }}
+    >
+      {/* Canvas area — vertically centered in remaining space */}
+      <div style={{
+        flex: 1,
+        width: '100%',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        overflow: 'hidden',
+        minHeight: 0,
+      }}>
+        <div
+          ref={canvasRef}
+          style={{
+            width, height,
+            background,
+            position: 'relative',
+            transform: `scale(${scale})`,
+            transformOrigin: 'center',
+            flexShrink: 0,
+            boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
+            overflow: 'hidden',
+          }}
+        >
+          <TimelineContext.Provider value={ctxValue}>
+            {children}
+          </TimelineContext.Provider>
+        </div>
+      </div>
+
+      {/* Playback bar — stacked below canvas, never overlapping */}
+      <PlaybackBar
+        time={displayTime}
+        actualTime={time}
+        duration={duration}
+        playing={playing}
+        onPlayPause={() => setPlaying(p => !p)}
+        onReset={() => { setTime(0); }}
+        onSeek={(t) => setTime(t)}
+        onHover={(t) => setHoverTime(t)}
+      />
+    </div>
+  );
+}
+
+// ── Playback bar ────────────────────────────────────────────────────────────
+// Play/pause, return-to-begin, scrub track, time display.
+// Uses fixed-width time fields so layout doesn't thrash.
+
+function PlaybackBar({ time, duration, playing, onPlayPause, onReset, onSeek, onHover }) {
+  const trackRef = React.useRef(null);
+  const [dragging, setDragging] = React.useState(false);
+
+  const timeFromEvent = React.useCallback((e) => {
+    const rect = trackRef.current.getBoundingClientRect();
+    const x = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    return x * duration;
+  }, [duration]);
+
+  const onTrackMove = (e) => {
+    if (!trackRef.current) return;
+    const t = timeFromEvent(e);
+    if (dragging) {
+      onSeek(t);
+    } else {
+      onHover(t);
+    }
+  };
+
+  const onTrackLeave = () => {
+    if (!dragging) onHover(null);
+  };
+
+  const onTrackDown = (e) => {
+    setDragging(true);
+    const t = timeFromEvent(e);
+    onSeek(t);
+    onHover(null);
+  };
+
+  React.useEffect(() => {
+    if (!dragging) return;
+    const onUp = () => setDragging(false);
+    const onMove = (e) => {
+      if (!trackRef.current) return;
+      const t = timeFromEvent(e);
+      onSeek(t);
+    };
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('mousemove', onMove);
+    return () => {
+      window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('mousemove', onMove);
+    };
+  }, [dragging, timeFromEvent, onSeek]);
+
+  const pct = duration > 0 ? (time / duration) * 100 : 0;
+  const fmt = (t) => {
+    const total = Math.max(0, t);
+    const m = Math.floor(total / 60);
+    const s = Math.floor(total % 60);
+    const cs = Math.floor((total * 100) % 100);
+    return `${String(m).padStart(1, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  };
+
+  const mono = 'JetBrains Mono, ui-monospace, SFMono-Regular, monospace';
+
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', gap: 12,
+      padding: '8px 16px',
+      background: 'rgba(20,20,20,0.92)',
+      borderTop: '1px solid rgba(255,255,255,0.08)',
+      width: '100%',
+      maxWidth: 680,
+      alignSelf: 'center',
+
+      borderRadius: 8,
+      color: '#f6f4ef',
+      fontFamily: 'Inter, system-ui, sans-serif',
+      userSelect: 'none',
+      flexShrink: 0,
+    }}>
+      <IconButton onClick={onReset} title="Return to start (0)">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+          <path d="M3 2v10M12 2L5 7l7 5V2z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"/>
+        </svg>
+      </IconButton>
+      <IconButton onClick={onPlayPause} title="Play/pause (space)">
+        {playing ? (
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <rect x="3" y="2" width="3" height="10" fill="currentColor"/>
+            <rect x="8" y="2" width="3" height="10" fill="currentColor"/>
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M3 2l9 5-9 5V2z" fill="currentColor"/>
+          </svg>
+        )}
+      </IconButton>
+
+      {/* Current time: fixed width so it doesn't thrash */}
+      <div style={{
+        fontFamily: mono,
+        fontSize: 12,
+        fontVariantNumeric: 'tabular-nums',
+        width: 64, textAlign: 'right',
+        color: '#f6f4ef',
+      }}>
+        {fmt(time)}
+      </div>
+
+      {/* Scrub track */}
+      <div
+        ref={trackRef}
+        onMouseMove={onTrackMove}
+        onMouseLeave={onTrackLeave}
+        onMouseDown={onTrackDown}
+        style={{
+          flex: 1,
+          height: 22,
+          position: 'relative',
+          cursor: 'pointer',
+          display: 'flex', alignItems: 'center',
+        }}
+      >
+        <div style={{
+          position: 'absolute',
+          left: 0, right: 0, height: 4,
+          background: 'rgba(255,255,255,0.12)',
+          borderRadius: 2,
+        }}/>
+        <div style={{
+          position: 'absolute',
+          left: 0, width: `${pct}%`, height: 4,
+          background: 'oklch(72% 0.12 250)',
+          borderRadius: 2,
+        }}/>
+        <div style={{
+          position: 'absolute',
+          left: `${pct}%`, top: '50%',
+          width: 12, height: 12,
+          marginLeft: -6, marginTop: -6,
+          background: '#fff',
+          borderRadius: 6,
+          boxShadow: '0 2px 4px rgba(0,0,0,0.4)',
+        }}/>
+      </div>
+
+      {/* Duration: fixed width */}
+      <div style={{
+        fontFamily: mono,
+        fontSize: 12,
+        fontVariantNumeric: 'tabular-nums',
+        width: 64, textAlign: 'left',
+        color: 'rgba(246,244,239,0.55)',
+      }}>
+        {fmt(duration)}
+      </div>
+    </div>
+  );
+}
+
+function IconButton({ children, onClick, title }) {
+  const [hover, setHover] = React.useState(false);
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        width: 28, height: 28,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: hover ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.04)',
+        border: '1px solid rgba(255,255,255,0.1)',
+        borderRadius: 6,
+        color: '#f6f4ef',
+        cursor: 'pointer',
+        padding: 0,
+        transition: 'background 120ms',
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+
+Object.assign(window, {
+  Easing, interpolate, animate, clamp,
+  TimelineContext, useTime, useTimeline,
+  Sprite, SpriteContext, useSprite,
+  TextSprite, ImageSprite, RectSprite,
+  Stage, PlaybackBar,
+});
+
+
+
+// ==== shared.jsx ====
+// Shared tokens and primitives for the Manna animation.
+
+const TOKENS = {
+  paper:   '#f1ede4',   // warm off-white
+  paperDk: '#e6e1d5',
+  ink:     '#0e0e0c',
+  ink2:    '#2a2722',
+  mute:    '#8a857a',
+  rule:    '#c9c4b7',
+  accent:  '#0e0e0c',   // monochrome — accent is ink
+};
+
+const FONT_SANS = 'Helvetica Neue, Helvetica, Arial, sans-serif';
+const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+
+// A section chapter label: tiny mono number + title.
+// Made a no-op: we now render a single persistent label at the Video level that
+// only swaps text between scenes, avoiding the re-fade-in effect.
+function ChapterLabel({ num, title, x, y, color = TOKENS.ink }) {
+  return null;
+}
+
+// Draw the "Manna" device as clean hairline vector. One button visible.
+// Props: x, y, w, h, pressed (0..1), pressFlash (0..1)
+function MannaDevice({ x = 0, y = 0, w = 280, pressed = 0, pressFlash = 0, rotation = 0 }) {
+  const h = w * 1.55;
+  const r = w * 0.18;
+  const buttonR = w * 0.22;
+  const buttonCx = w / 2;
+  const buttonCy = h * 0.62;
+  const pressOffset = pressed * 3;
+  const flashOpacity = pressFlash * 0.9;
+
+  return (
+    <div style={{
+      position: 'absolute', left: x, top: y, width: w, height: h,
+      transform: `rotate(${rotation}deg)`,
+    }}>
+      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
+        {/* body */}
+        <rect x={1} y={1} width={w - 2} height={h - 2} rx={r} ry={r}
+              fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+        {/* speaker grille — small dots top */}
+        {Array.from({ length: 7 }).map((_, i) => (
+          <circle key={i} cx={w/2 - 36 + i * 12} cy={h * 0.14}
+                  r={1.6} fill={TOKENS.ink}/>
+        ))}
+        {/* brand mark — tiny wordmark */}
+        <text x={w/2} y={h * 0.28} textAnchor="middle"
+              fontFamily={FONT_SANS} fontSize={11}
+              fill={TOKENS.mute} letterSpacing="0.3em">
+          MANNA
+        </text>
+        {/* hairline divider */}
+        <line x1={w * 0.18} y1={h * 0.36} x2={w * 0.82} y2={h * 0.36}
+              stroke={TOKENS.rule} strokeWidth={0.75}/>
+        {/* the button */}
+        <g transform={`translate(0, ${pressOffset})`}>
+          <circle cx={buttonCx} cy={buttonCy} r={buttonR}
+                  fill="none" stroke={TOKENS.ink} strokeWidth={1.25}/>
+          <circle cx={buttonCx} cy={buttonCy} r={buttonR - 8}
+                  fill={TOKENS.ink}/>
+          <text x={buttonCx} y={buttonCy + 4} textAnchor="middle"
+                fontFamily={FONT_SANS} fontSize={12} fontWeight={500}
+                fill={TOKENS.paper} letterSpacing="0.28em">
+            ASK
+          </text>
+          {/* press flash ring */}
+          {flashOpacity > 0 && (
+            <circle cx={buttonCx} cy={buttonCy}
+                    r={buttonR + pressFlash * 22}
+                    fill="none" stroke={TOKENS.ink}
+                    strokeWidth={1.25}
+                    opacity={1 - pressFlash}/>
+          )}
+        </g>
+        {/* tiny status dot */}
+        <circle cx={w * 0.5} cy={h * 0.86} r={2}
+                fill={pressed > 0.4 ? TOKENS.ink : TOKENS.rule}/>
+      </svg>
+    </div>
+  );
+}
+
+// A tiny cursor/finger depicted as a minimal pointing shape.
+function FingerTip({ x, y, angle = -25, size = 1 }) {
+  const w = 70 * size, h = 90 * size;
+  return (
+    <div style={{
+      position: 'absolute', left: x, top: y,
+      transform: `translate(-50%, -10%) rotate(${angle}deg)`,
+      pointerEvents: 'none',
+    }}>
+      <svg width={w} height={h} viewBox="0 0 70 90">
+        {/* stylised fingertip — rounded rect body */}
+        <rect x={20} y={22} width={30} height={64} rx={15} ry={15}
+              fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+        {/* nail / knuckle line */}
+        <line x1={22} y1={34} x2={48} y2={34}
+              stroke={TOKENS.ink} strokeWidth={0.75}/>
+        <line x1={25} y1={50} x2={45} y2={50}
+              stroke={TOKENS.rule} strokeWidth={0.5}/>
+      </svg>
+    </div>
+  );
+}
+
+// Waveform SVG path that animates with time. Amplitude = a(t).
+function Waveform({ x, y, width = 400, height = 80, amp = 1, phase = 0,
+                    color = TOKENS.ink, lineWidth = 1.25, samples = 120 }) {
+  const pts = [];
+  for (let i = 0; i < samples; i++) {
+    const tx = i / (samples - 1);
+    // layered sines for a speech-like waveform
+    const env = Math.sin(tx * Math.PI); // envelope
+    const v =
+      Math.sin(tx * 22 + phase) * 0.5 +
+      Math.sin(tx * 9 + phase * 0.7) * 0.35 +
+      Math.sin(tx * 44 + phase * 1.6) * 0.18;
+    const y0 = height / 2 + v * (height / 2 - 4) * env * amp;
+    pts.push(`${tx * width},${y0}`);
+  }
+  const d = 'M ' + pts.join(' L ');
+  return (
+    <div style={{ position: 'absolute', left: x, top: y }}>
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+        {/* baseline */}
+        <line x1={0} y1={height/2} x2={width} y2={height/2}
+              stroke={TOKENS.rule} strokeWidth={0.5} strokeDasharray="2 4"/>
+        <path d={d} fill="none" stroke={color} strokeWidth={lineWidth}
+              strokeLinecap="round" strokeLinejoin="round"/>
+      </svg>
+    </div>
+  );
+}
+
+// Rule line with animated draw-in.
+function Rule({ x, y, width = 200, progress = 1, color = TOKENS.rule, thickness = 1 }) {
+  return (
+    <div style={{
+      position: 'absolute', left: x, top: y,
+      width: width * progress, height: thickness,
+      background: color,
+    }}/>
+  );
+}
+
+Object.assign(window, {
+  TOKENS, FONT_SANS, FONT_MONO,
+  ChapterLabel, MannaDevice, FingerTip, Waveform, Rule,
+});
+
+
+// ==== scenes_1_3.jsx ====
+// Scenes 1–3: One button, What you can ask, Just you and God.
+
+// ── Scene 1: "One button. Any question." ───────────────────────────────────
+// Rewrite: establish product → press → question → answer → caption.
+// Beats (total 11s):
+//  0.0–2.0  Device + open Bible establishing shot. Tagline fades in.
+//  2.0–3.2  Finger enters, presses ASK; waveform starts.
+//  3.2–5.0  Waveform pulses while user speaks.
+//  5.0–6.8  Question bubble "Define faith." (paper, outlined)
+//  6.8–9.0  Answer bubble (ink-filled, paper text) with the definition.
+//  9.0–11.0 Caption: "About a second from your voice to the answer."
+function Scene1({ start, end }) {
+  const dur = end - start;
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+
+        // establishing fade — book + device + tagline in together
+        const establishO = interpolate([0.0, 1.0], [0, 1], Easing.easeOutCubic)(t);
+        const taglineO   = interpolate([0.4, 1.6], [0, 1], Easing.easeOutCubic)(t);
+
+        // finger
+        const fingerY = interpolate(
+          [1.8, 2.6, 2.9, 4.8, 5.4],
+          [-80, 120, 130, 130, -80],
+          Easing.easeInOutCubic)(t);
+        const pressed    = interpolate([2.5, 2.8, 4.6, 4.9], [0, 1, 1, 0], Easing.easeInOutQuad)(t);
+        const pressFlash = (t > 2.7 && t < 3.6) ? ((t - 2.7) / 0.9) : 0;
+
+        // waveform while pressed
+        const waveAmp = interpolate([2.6, 3.0, 4.8, 5.2], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+        const phase = t * 6;
+
+        // question bubble
+        const qO = interpolate([5.2, 5.8, 6.8, 7.2], [0, 1, 1, 0.15], Easing.easeInOutCubic)(t);
+        const qY = interpolate([5.2, 5.8], [10, 0], Easing.easeOutCubic)(t);
+        // keep question visible but dimmed during answer so the exchange reads
+        const qFinalO = Math.max(qO,
+          interpolate([7.0, 7.4, dur - 1.0, dur - 0.4], [0, 0.35, 0.35, 0], Easing.easeInOutCubic)(t));
+
+        // answer bubble
+        const aO = interpolate([6.9, 7.5, dur - 1.0, dur - 0.4], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+        const aY = interpolate([6.9, 7.5], [14, 0], Easing.easeOutCubic)(t);
+
+        // sound waves emanating from speaker during answer
+        const arcs = [0, 0.35, 0.7].map(delay => {
+          const start0 = 7.2 + delay;
+          const p = clamp((t - start0) / 1.3, 0, 1);
+          return { p, visible: t > start0 && t < start0 + 1.6 };
+        });
+
+        // caption
+        const capO = interpolate([9.0, 9.6, dur - 0.3, dur], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+
+        // device coords
+        const devX = 700, devY = 320, devW = 260;
+        const buttonCx = devX + devW / 2;
+        const buttonCy = devY + devW * 1.55 * 0.62;
+        const speakerCx = devX + devW / 2;
+        const speakerCy = devY + devW * 1.55 * 0.14;
+
+        return (
+          <>
+            {/* Establishing: open Bible on the left, device on the right */}
+            <div style={{ opacity: establishO }}>
+              {/* open Bible — simplified for this scene */}
+              <svg width={560} height={400} viewBox="0 0 560 400"
+                   style={{ position: 'absolute', left: 160, top: 380 }}>
+                <path d="M 20 40 Q 140 20 280 40 L 280 360 Q 140 340 20 360 Z"
+                      fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+                <path d="M 280 40 Q 420 20 540 40 L 540 360 Q 420 340 280 360 Z"
+                      fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+                <line x1={280} y1={32} x2={280} y2={362} stroke={TOKENS.ink} strokeWidth={0.75}/>
+                <text x={150} y={58} textAnchor="middle" fontFamily={FONT_SANS}
+                      fontSize={10} fontWeight={500} fill={TOKENS.mute} letterSpacing="0.24em">
+                  HEBREWS · 11
+                </text>
+                <text x={410} y={58} textAnchor="middle" fontFamily={FONT_SANS}
+                      fontSize={10} fontWeight={500} fill={TOKENS.mute} letterSpacing="0.24em">
+                  HEBREWS
+                </text>
+                <line x1={50} y1={68} x2={260} y2={68} stroke={TOKENS.rule} strokeWidth={0.5}/>
+                <line x1={300} y1={68} x2={520} y2={68} stroke={TOKENS.rule} strokeWidth={0.5}/>
+                {/* body text lines */}
+                {Array.from({ length: 14 }).map((_, i) => (
+                  <React.Fragment key={i}>
+                    <line x1={50} y1={90 + i * 18} x2={260 - (i % 3) * 14}
+                          y2={90 + i * 18} stroke={TOKENS.rule} strokeWidth={0.75}/>
+                    <line x1={300} y1={90 + i * 18} x2={520 - (i % 4) * 12}
+                          y2={90 + i * 18} stroke={TOKENS.rule} strokeWidth={0.75}/>
+                  </React.Fragment>
+                ))}
+                {/* highlighted verse line — subtle ink marker */}
+                <rect x={48} y={204} width={216} height={14}
+                      fill={TOKENS.ink} opacity={0.06}/>
+              </svg>
+
+              {/* device */}
+              <MannaDevice x={devX} y={devY} w={devW}
+                           pressed={pressed} pressFlash={pressFlash}/>
+
+              {/* caption under device */}
+              <div style={{
+                position: 'absolute', left: devX, top: devY + devW * 1.55 + 28,
+                width: devW, textAlign: 'center',
+                fontFamily: FONT_MONO, fontSize: 12,
+                color: TOKENS.mute, letterSpacing: '0.22em',
+              }}>
+                THE DEVICE
+              </div>
+              <div style={{
+                position: 'absolute', left: 160, top: 380 + 400 + 28,
+                width: 560, textAlign: 'center',
+                fontFamily: FONT_MONO, fontSize: 12,
+                color: TOKENS.mute, letterSpacing: '0.22em',
+              }}>
+                YOUR BIBLE
+              </div>
+            </div>
+
+            {/* Big centered tagline — top of frame, under chapter label */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, top: 180,
+              textAlign: 'center',
+              opacity: taglineO,
+              transform: `translateY(${(1 - taglineO) * 8}px)`,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+              fontSize: 64, fontWeight: 300, letterSpacing: '-0.03em',
+              lineHeight: 1,
+            }}>
+              One button. Any question.
+            </div>
+            <div style={{
+              position: 'absolute', left: 0, right: 0, top: 260,
+              textAlign: 'center',
+              opacity: taglineO * 0.8,
+              fontFamily: FONT_SANS, color: TOKENS.mute,
+              fontSize: 22, fontWeight: 300, letterSpacing: '-0.005em',
+            }}>
+              A standalone companion for reading Scripture.
+            </div>
+
+            {/* finger */}
+            <div style={{
+              position: 'absolute',
+              left: buttonCx, top: buttonCy + fingerY,
+              transform: 'translate(-50%, -100%)',
+              opacity: clamp(1 - Math.abs(fingerY + 80) / 120, 0, 1),
+            }}>
+              <FingerTip x={0} y={0} angle={-18} size={1.55}/>
+            </div>
+
+            {/* Waveform above device while pressed */}
+            {waveAmp > 0.01 && (
+              <div style={{ position: 'absolute', left: devX - 100, top: 220, opacity: waveAmp }}>
+                <Waveform x={0} y={0} width={460} height={70} amp={waveAmp} phase={phase}/>
+              </div>
+            )}
+
+            {/* Speaker sound wave arcs during answer */}
+            {arcs.map((a, i) => a.visible && (
+              <div key={i} style={{
+                position: 'absolute',
+                left: speakerCx - 200, top: speakerCy - 100,
+                opacity: 1 - a.p,
+                pointerEvents: 'none',
+              }}>
+                <svg width={400} height={200} viewBox="-200 -100 400 200">
+                  <path d={`M ${-80 - a.p*80} ${-a.p*30} Q 0 ${-80 - a.p*60} ${80 + a.p*80} ${-a.p*30}`}
+                        fill="none" stroke={TOKENS.ink} strokeWidth={1.25}/>
+                </svg>
+              </div>
+            ))}
+
+            {/* Question bubble — right of device, paper with outline */}
+            <div style={{
+              position: 'absolute', left: 1080, top: 360 + qY,
+              opacity: qFinalO,
+            }}>
+              <div style={{
+                padding: '22px 32px',
+                border: `1.25px solid ${TOKENS.ink}`,
+                borderRadius: 28,
+                background: TOKENS.paper,
+                fontFamily: FONT_SANS, fontSize: 32, fontWeight: 400,
+                color: TOKENS.ink, letterSpacing: '-0.01em',
+                position: 'relative', maxWidth: 520,
+              }}>
+                <span style={{
+                  fontFamily: FONT_MONO, fontSize: 11,
+                  color: TOKENS.mute, letterSpacing: '0.18em',
+                  display: 'block', marginBottom: 6,
+                }}>YOU ASK</span>
+                "Define faith."
+                <div style={{
+                  position: 'absolute', left: -12, bottom: 24,
+                  width: 24, height: 24,
+                  background: TOKENS.paper,
+                  borderLeft: `1.25px solid ${TOKENS.ink}`,
+                  borderBottom: `1.25px solid ${TOKENS.ink}`,
+                  transform: 'rotate(45deg)',
+                }}/>
+              </div>
+            </div>
+
+            {/* Answer bubble — below question, ink-filled, paper text */}
+            {aO > 0.01 && (
+              <div style={{
+                position: 'absolute', left: 1080, top: 520 + aY,
+                opacity: aO, maxWidth: 680,
+              }}>
+                <div style={{
+                  padding: '26px 34px',
+                  borderRadius: 28,
+                  background: TOKENS.ink,
+                  fontFamily: FONT_SANS, fontSize: 28, fontWeight: 300,
+                  color: TOKENS.paper, letterSpacing: '-0.005em',
+                  lineHeight: 1.35,
+                  position: 'relative',
+                }}>
+                  <span style={{
+                    fontFamily: FONT_MONO, fontSize: 11,
+                    color: TOKENS.paperDk, letterSpacing: '0.18em',
+                    display: 'block', marginBottom: 8, opacity: 0.7,
+                  }}>MANNA SPEAKS</span>
+                  "Faith — complete trust or confidence in someone or something.
+                  Hebrews 11:1: now faith is the assurance of things hoped for,
+                  the conviction of things not seen."
+                  <div style={{
+                    position: 'absolute', left: -12, top: 24,
+                    width: 24, height: 24,
+                    background: TOKENS.ink,
+                    transform: 'rotate(45deg)',
+                  }}/>
+                </div>
+              </div>
+            )}
+
+            {/* Caption */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, bottom: 120,
+              textAlign: 'center',
+              opacity: capO,
+              transform: `translateY(${(1 - capO) * 8}px)`,
+              fontFamily: FONT_SANS,
+              color: TOKENS.ink2,
+              fontSize: 30, letterSpacing: '-0.01em',
+              fontWeight: 300,
+            }}>
+              About a second from your voice to the answer.
+            </div>
+          </>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+// ── Scene 2: "What you can ask" ────────────────────────────────────────────
+function Scene2({ start, end }) {
+  const items = [
+    { k: 'READ',            q: '"Read Romans chapter 8."' },
+    { k: 'DEFINE',          q: '"What does justification mean?"' },
+    { k: 'CROSS-REFERENCE', q: '"Related verses for John 3:16."' },
+    { k: "STRONG'S",        q: '"Strong\'s for \u2018grace\u2019 in Ephesians 2."' },
+    { k: 'NOTE',            q: '"Save a note — verse 5 is important."' },
+    { k: 'READING PLAN',    q: "\"Read today\u2019s reading.\"" },
+  ];
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        // grid coords
+        const cols = 3, rows = 2;
+        const cellW = 480, cellH = 280;
+        const gridW = cols * cellW;
+        const gridH = rows * cellH;
+        const ox = (1920 - gridW) / 2;
+        const oy = 260;
+
+        return (
+          <>
+            <ChapterLabel num={2} title="Things you can ask out loud" x={96} y={72}/>
+
+            {items.map((it, i) => {
+              const col = i % cols;
+              const row = Math.floor(i / cols);
+              const appear = 0.9 + i * 0.35;
+              const vanish = (end - start) - 0.6;
+              const o = interpolate(
+                [appear - 0.3, appear + 0.3, vanish, vanish + 0.5],
+                [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+              const ty = interpolate([appear - 0.3, appear + 0.3], [12, 0], Easing.easeOutCubic)(t);
+
+              return (
+                <div key={i} style={{
+                  position: 'absolute',
+                  left: ox + col * cellW,
+                  top: oy + row * cellH,
+                  width: cellW, height: cellH,
+                  padding: '40px 44px',
+                  boxSizing: 'border-box',
+                  borderRight: col < cols - 1 ? `1px solid ${TOKENS.rule}` : 'none',
+                  borderBottom: row < rows - 1 ? `1px solid ${TOKENS.rule}` : 'none',
+                  opacity: o,
+                  transform: `translateY(${ty}px)`,
+                  fontFamily: FONT_SANS,
+                  color: TOKENS.ink,
+                  display: 'flex', flexDirection: 'column',
+                  justifyContent: 'space-between',
+                }}>
+                  <div style={{
+                    fontFamily: FONT_MONO,
+                    fontSize: 14,
+                    letterSpacing: '0.18em',
+                    color: TOKENS.mute,
+                  }}>
+                    {String(i + 1).padStart(2, '0')} &nbsp; {it.k}
+                  </div>
+                  <div style={{
+                    fontSize: 36, fontWeight: 400,
+                    letterSpacing: '-0.015em',
+                    lineHeight: 1.2,
+                    color: TOKENS.ink,
+                  }}>
+                    {it.q}
+                  </div>
+                </div>
+              );
+            })}
+          </>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+// ── Scene 3: "Just you and God" — split comparison ────────────────────────
+function Scene3({ start, end }) {
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        const dur = end - start;
+
+        // divider draws in 0.3-1.3
+        const divP = interpolate([0.4, 1.6], [0, 1], Easing.easeInOutCubic)(t);
+
+        // left side (phone w/ notifications) fades in
+        const leftO = interpolate([0.6, 1.6, dur - 0.6, dur], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+        // right side (Bible + device) fades in later
+        const rightO = interpolate([1.6, 2.6, dur - 0.6, dur], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+
+        // notifications cascade
+        const notifCount = 14;
+
+        // caption builds late
+        const capO = interpolate([3.4, 4.4, dur - 0.6, dur], [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+
+        return (
+          <>
+            <ChapterLabel num={3} title="Just you and God." x={96} y={72}/>
+
+            {/* central vertical rule */}
+            <div style={{
+              position: 'absolute',
+              left: 960, top: 200,
+              width: 1, height: 560 * divP,
+              background: TOKENS.rule,
+              transform: 'translateX(-50%)',
+            }}/>
+
+            {/* LEFT — phone with notifications */}
+            <div style={{
+              position: 'absolute', left: 180, top: 220, width: 720,
+              opacity: leftO,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+            }}>
+              <div style={{
+                fontFamily: FONT_MONO, fontSize: 13,
+                letterSpacing: '0.18em', color: TOKENS.mute,
+              }}>
+                BEFORE
+              </div>
+              <div style={{
+                display: 'flex', alignItems: 'flex-start', gap: 48, marginTop: 36,
+              }}>
+                {/* phone */}
+                <div style={{
+                  width: 220, height: 440,
+                  border: `1.25px solid ${TOKENS.ink}`,
+                  borderRadius: 28,
+                  background: TOKENS.paper,
+                  position: 'relative',
+                  flexShrink: 0,
+                }}>
+                  {/* speaker slot */}
+                  <div style={{
+                    position: 'absolute', top: 18, left: '50%',
+                    width: 60, height: 4,
+                    background: TOKENS.rule, borderRadius: 2,
+                    transform: 'translateX(-50%)',
+                  }}/>
+                  {/* screen with a tiny home indicator */}
+                  <div style={{
+                    position: 'absolute', inset: '40px 18px 40px 18px',
+                    border: `1px solid ${TOKENS.rule}`,
+                    borderRadius: 14,
+                  }}/>
+                  {/* red-dot badge count on the face */}
+                  <div style={{
+                    position: 'absolute', top: 76, left: '50%',
+                    transform: 'translateX(-50%)',
+                    fontFamily: FONT_SANS, fontSize: 68, fontWeight: 300,
+                    color: TOKENS.ink,
+                    letterSpacing: '-0.03em',
+                  }}>
+                    14
+                  </div>
+                  <div style={{
+                    position: 'absolute', top: 160, left: 0, right: 0,
+                    textAlign: 'center',
+                    fontFamily: FONT_MONO, fontSize: 12,
+                    letterSpacing: '0.16em', color: TOKENS.mute,
+                  }}>
+                    NOTIFICATIONS
+                  </div>
+                </div>
+                {/* stack of badge rows cascading */}
+                <div style={{
+                  display: 'flex', flexDirection: 'column', gap: 10,
+                  marginTop: 30, flex: 1,
+                }}>
+                  {Array.from({ length: notifCount }).map((_, i) => {
+                    const appear = 1.4 + i * 0.08;
+                    const a = clamp((t - appear) / 0.35, 0, 1);
+                    const labels = [
+                      'Slack · #general', 'Mail · 3 new', 'Calendar · 10 min',
+                      'News · Breaking', 'Messages · Mom', 'Instagram', 'X', 'Maps',
+                      'Weather · Rain', 'Uber · Promo', 'Amazon · Shipped',
+                      'YouTube · Live', 'LinkedIn · 2', 'Spotify · New',
+                    ];
+                    return (
+                      <div key={i} style={{
+                        opacity: a,
+                        transform: `translateX(${(1 - a) * 12}px)`,
+                        fontFamily: FONT_MONO, fontSize: 12,
+                        letterSpacing: '0.04em',
+                        color: TOKENS.ink2,
+                        display: 'flex', alignItems: 'center', gap: 10,
+                      }}>
+                        <span style={{
+                          width: 6, height: 6, borderRadius: 3,
+                          background: TOKENS.ink,
+                          display: 'inline-block',
+                        }}/>
+                        {labels[i]}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* RIGHT — open Bible + device */}
+            <div style={{
+              position: 'absolute', left: 1020, top: 220, width: 780,
+              opacity: rightO,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+            }}>
+              <div style={{
+                fontFamily: FONT_MONO, fontSize: 13,
+                letterSpacing: '0.18em', color: TOKENS.mute,
+              }}>
+                WITH MANNA
+              </div>
+
+              {/* open book as two hairline pages */}
+              <div style={{
+                marginTop: 36, position: 'relative',
+                width: 680, height: 440,
+              }}>
+                <svg width={680} height={440} viewBox="0 0 680 440"
+                     style={{ position: 'absolute', inset: 0 }}>
+                  {/* left page */}
+                  <path d="M 20 40 Q 180 20 340 40 L 340 400 Q 180 380 20 400 Z"
+                        fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+                  {/* right page */}
+                  <path d="M 340 40 Q 500 20 660 40 L 660 400 Q 500 380 340 400 Z"
+                        fill={TOKENS.paper} stroke={TOKENS.ink} strokeWidth={1.25}/>
+                  {/* spine */}
+                  <line x1={340} y1={32} x2={340} y2={404}
+                        stroke={TOKENS.ink} strokeWidth={0.75}/>
+                  {/* Book headers — chapter name on left running header, page folio on right */}
+                  <text x={180} y={58} textAnchor="middle"
+                        fontFamily={FONT_SANS} fontSize={11}
+                        fontWeight={500} fill={TOKENS.mute} letterSpacing="0.24em">
+                    GENESIS · 1
+                  </text>
+                  <text x={500} y={58} textAnchor="middle"
+                        fontFamily={FONT_SANS} fontSize={11}
+                        fontWeight={500} fill={TOKENS.mute} letterSpacing="0.24em">
+                    GENESIS
+                  </text>
+                  <line x1={50} y1={70} x2={310} y2={70} stroke={TOKENS.rule} strokeWidth={0.5}/>
+                  <line x1={370} y1={70} x2={630} y2={70} stroke={TOKENS.rule} strokeWidth={0.5}/>
+
+                  {/* Chapter heading — big "1" sits on the LEFT page, where the chapter begins */}
+                  <text x={180} y={102} textAnchor="middle"
+                        fontFamily={FONT_SANS} fontSize={22}
+                        fontWeight={300} fill={TOKENS.ink} letterSpacing="0.1em">
+                    1
+                  </text>
+
+                  {/* Genesis 1 verses — real text, set as <text> with small line-heights */}
+                  {(() => {
+                    const verses = [
+                      { n: '1',  t: 'In the beginning God created the' },
+                      { n: '',   t: 'heavens and the earth.' },
+                      { n: '2',  t: 'Now the earth was formless and void,' },
+                      { n: '',   t: 'and darkness was over the surface of' },
+                      { n: '',   t: 'the deep. And the Spirit of God was' },
+                      { n: '',   t: 'hovering over the surface of the waters.' },
+                      { n: '3',  t: 'And God said, "Let there be light,"' },
+                      { n: '',   t: 'and there was light.' },
+                      { n: '4',  t: 'And God saw that the light was good,' },
+                      { n: '',   t: 'and He separated the light from the' },
+                      { n: '',   t: 'darkness.' },
+                      { n: '5',  t: 'God called the light "day," and the' },
+                      { n: '',   t: 'darkness He called "night."' },
+                      { n: '',   t: 'And there was evening, and there was' },
+                      { n: '',   t: 'morning — the first day.' },
+                    ];
+                    const rightVerses = [
+                      { n: '6',  t: 'And God said, "Let there be an' },
+                      { n: '',   t: 'expanse between the waters, to' },
+                      { n: '',   t: 'separate the waters from the waters."' },
+                      { n: '7',  t: 'So God made the expanse and' },
+                      { n: '',   t: 'separated the waters beneath it from' },
+                      { n: '',   t: 'the waters above. And it was so.' },
+                      { n: '8',  t: 'God called the expanse "sky."' },
+                      { n: '',   t: 'And there was evening, and there was' },
+                      { n: '',   t: 'morning — the second day.' },
+                      { n: '9',  t: 'And God said, "Let the waters under' },
+                      { n: '',   t: 'the sky be gathered into one place,' },
+                      { n: '',   t: 'so that the dry land may appear."' },
+                      { n: '',   t: 'And it was so.' },
+                      { n: '10', t: 'God called the dry land "earth," and' },
+                      { n: '',   t: 'the gathered waters He called "seas."' },
+                    ];
+                    const renderCol = (rows, colX) => rows.map((v, i) => (
+                      <text key={colX + '-' + i}
+                            x={colX} y={130 + i * 17}
+                            fontFamily={FONT_SANS} fontSize={11}
+                            fill={TOKENS.ink} letterSpacing="0.005em">
+                        {v.n && (
+                          <tspan fontSize={8} fontWeight={600}
+                                 dy={-2} fill={TOKENS.mute}>
+                            {v.n + ' '}
+                          </tspan>
+                        )}
+                        <tspan dy={v.n ? 2 : 0}>{v.t}</tspan>
+                      </text>
+                    ));
+                    return (
+                      <>
+                        {renderCol(verses, 50)}
+                        {renderCol(rightVerses, 370)}
+                      </>
+                    );
+                  })()}
+                </svg>
+
+                {/* device sitting next to book — bottom right corner */}
+                <div style={{
+                  position: 'absolute', right: -20, bottom: -10,
+                }}>
+                  <MannaDevice x={0} y={0} w={150} rotation={8}/>
+                </div>
+              </div>
+            </div>
+
+            {/* Caption */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, bottom: 92,
+              textAlign: 'center',
+              opacity: capO,
+              fontFamily: FONT_SANS, color: TOKENS.ink2,
+              fontSize: 26, fontWeight: 300, letterSpacing: '-0.005em',
+              lineHeight: 1.5,
+              padding: '0 200px',
+            }}>
+              No screen to glance at. No app to unlock. No notifications waiting on the other
+              side. Press, ask, listen — and the Book in your hands stays open.
+            </div>
+          </>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+Object.assign(window, { Scene1, Scene2, Scene3 });
+
+
+// ==== scenes_4_7.jsx ====
+// Scenes 4–7: Privacy, Deeper study, Remembers, What's inside.
+
+// ── Scene 4: "Nothing leaves your home" ────────────────────────────────────
+function Scene4({ start, end }) {
+  const lines = [
+    'No cloud. No internet required.',
+    'The microphone only listens while you hold the button.',
+    'No account, no tracking, no subscription.',
+  ];
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        const dur = end - start;
+        const outO = interpolate([dur - 0.5, dur], [1, 0], Easing.easeInOutCubic)(t);
+
+        // device sitting center-left, with a subtle "dome" of privacy around it
+        const domeP = interpolate([0.8, 2.2], [0, 1], Easing.easeInOutCubic)(t);
+
+        return (
+          <div style={{ opacity: outO }}>
+            <ChapterLabel num={4} title="Nothing leaves your home." x={96} y={72}/>
+
+            {/* device + privacy dome on the left */}
+            <div style={{ position: 'absolute', left: 220, top: 280 }}>
+              {/* dashed arc dome */}
+              <svg width={560} height={560} viewBox="0 0 560 560"
+                   style={{ position: 'absolute', left: -80, top: -60 }}>
+                <path d={`M 40 420 Q 280 ${420 - 360 * domeP} 520 420`}
+                      fill="none" stroke={TOKENS.ink} strokeWidth={1}
+                      strokeDasharray="3 8" opacity={domeP * 0.6}/>
+                <path d={`M 100 420 Q 280 ${420 - 280 * domeP} 460 420`}
+                      fill="none" stroke={TOKENS.ink} strokeWidth={1}
+                      strokeDasharray="3 8" opacity={domeP * 0.4}/>
+                {/* ground line */}
+                <line x1={20} y1={420} x2={540} y2={420}
+                      stroke={TOKENS.rule} strokeWidth={0.75}/>
+                {/* tiny floorplan marker */}
+                <text x={280} y={450} textAnchor="middle"
+                      fontFamily={FONT_MONO} fontSize={11}
+                      fill={TOKENS.mute} letterSpacing="0.16em">
+                  YOUR HOME
+                </text>
+              </svg>
+              <div style={{ position: 'absolute', left: 170, top: 80 }}>
+                <MannaDevice x={0} y={0} w={220}/>
+              </div>
+            </div>
+
+            {/* 3 lines stacked on the right */}
+            <div style={{
+              position: 'absolute', left: 960, top: 280, right: 120,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+            }}>
+              {lines.map((line, i) => {
+                const appear = 1.0 + i * 0.75;
+                const o = interpolate([appear, appear + 0.5], [0, 1], Easing.easeOutCubic)(t);
+                const ty = interpolate([appear, appear + 0.5], [10, 0], Easing.easeOutCubic)(t);
+                return (
+                  <div key={i} style={{
+                    marginBottom: 48, opacity: o,
+                    transform: `translateY(${ty}px)`,
+                  }}>
+                    <div style={{
+                      fontFamily: FONT_MONO, fontSize: 13,
+                      letterSpacing: '0.18em', color: TOKENS.mute,
+                      marginBottom: 14,
+                    }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </div>
+                    <div style={{
+                      fontSize: 44, fontWeight: 400,
+                      letterSpacing: '-0.02em', lineHeight: 1.2,
+                    }}>
+                      {line}
+                    </div>
+                    <div style={{
+                      width: 80, height: 1, background: TOKENS.rule,
+                      marginTop: 20,
+                    }}/>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+// ── Scene 5: "Deeper study, in seconds" ────────────────────────────────────
+function Scene5({ start, end }) {
+  const bullets = [
+    "Every Strong's word. Hebrew and Greek, on demand.",
+    'Every cross-reference, spoken aloud.',
+    'A full dictionary of biblical terms.',
+  ];
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        const dur = end - start;
+        const outO = interpolate([dur - 0.5, dur], [1, 0], Easing.easeInOutCubic)(t);
+
+        // three browser tabs collapse INTO the manna device
+        // 0.0-1.0 tabs appear spread out
+        // 1.0-3.6 tabs fly/shrink toward device center, fade out
+        // 3.6+   device slides up to fill the former tab area, bullets appear
+        const collapseP = interpolate([1.2, 3.4], [0, 1], Easing.easeInOutCubic)(t);
+        const tabsO = interpolate([0.4, 1.0], [0, 1], Easing.easeOutCubic)(t);
+
+        // device starts at bottom-right of the panel, moves to center after absorb
+        const deviceStartX = 560;
+        const deviceStartY = 360;
+        const deviceEndX   = 360;  // center of the 720-wide panel
+        const deviceEndY   = 220;  // middle vertical where tabs used to be
+        // slide happens 3.4 → 4.2 (after absorb)
+        const slideP = interpolate([3.5, 4.4], [0, 1], Easing.easeInOutCubic)(t);
+        const deviceCenterX = deviceStartX + (deviceEndX - deviceStartX) * slideP;
+        const deviceCenterY = deviceStartY + (deviceEndY - deviceStartY) * slideP;
+        const deviceW = 180;
+        // absorb ring progress (independent of device transform to avoid jitter)
+        const ringP = interpolate([3.1, 4.0], [0, 1], Easing.easeOutCubic)(t);
+        const ringVisible = ringP > 0.02 && ringP < 0.99;
+
+        return (
+          <div style={{ opacity: outO }}>
+            <ChapterLabel num={5} title="Deeper study, in seconds." x={96} y={72}/>
+
+            {/* LEFT — tabs collapsing into device */}
+            <div style={{
+              position: 'absolute', left: 180, top: 280, width: 720, height: 540,
+            }}>
+              <div style={{
+                fontFamily: FONT_MONO, fontSize: 13, letterSpacing: '0.18em',
+                color: TOKENS.mute, marginBottom: 28,
+                opacity: interpolate([0.2, 0.8, dur - 0.6, dur], [0, 1, 1, 0], Easing.easeInOutCubic)(t),
+              }}>
+                BEFORE — THREE BROWSER TABS
+              </div>
+
+              {/* Absorb ring — rendered OUTSIDE the device transform to avoid jitter */}
+              {ringVisible && (
+                <svg width={420} height={420}
+                     style={{
+                       position: 'absolute',
+                       left: deviceCenterX - 210,
+                       top:  deviceCenterY - 210,
+                       pointerEvents: 'none',
+                     }}
+                     viewBox="-210 -210 420 420">
+                  <circle cx={0} cy={0} r={50 + ringP * 140}
+                          fill="none" stroke={TOKENS.ink}
+                          strokeWidth={1} opacity={1 - ringP}/>
+                  <circle cx={0} cy={0} r={30 + ringP * 100}
+                          fill="none" stroke={TOKENS.ink}
+                          strokeWidth={1} opacity={(1 - ringP) * 0.5}/>
+                </svg>
+              )}
+
+              {/* Manna device — translates into place; no scale transform, no jitter */}
+              <div style={{
+                position: 'absolute',
+                left: deviceCenterX,
+                top:  deviceCenterY,
+                transform: 'translate(-50%, -50%)',
+              }}>
+                <MannaDevice x={0} y={0} w={deviceW}/>
+              </div>
+
+              {/* Three tabs — each animates from spread position toward device */}
+              {[0, 1, 2].map(i => {
+                const label = ["Strong's · H3056", 'Bible Hub · John 3:16', 'BlueLetter · Cross-refs'][i];
+                // starting spread positions (left, top within the 720 panel)
+                const startPos = [
+                  { x: 20,  y: 70,  rot: -4 },
+                  { x: 110, y: 170, rot:  0 },
+                  { x: 200, y: 270, rot:  3 },
+                ][i];
+                // end position (device center, minus half tab for centering later)
+                const endX = deviceCenterX;
+                const endY = deviceCenterY;
+
+                // each tab collapses on a slightly staggered schedule
+                const tabCollapse = interpolate(
+                  [1.2 + i * 0.15, 3.0 + i * 0.15], [0, 1],
+                  Easing.easeInOutCubic)(t);
+
+                const curX = startPos.x + (endX - startPos.x) * tabCollapse;
+                const curY = startPos.y + (endY - startPos.y) * tabCollapse;
+                const tabW = 360 * (1 - tabCollapse * 0.92);
+                const tabH = 180 * (1 - tabCollapse * 0.92);
+                const tabO = tabsO * (1 - Math.pow(tabCollapse, 2));
+                const rot = startPos.rot * (1 - tabCollapse);
+
+                return (
+                  <div key={i} style={{
+                    position: 'absolute',
+                    left: curX, top: curY,
+                    width: tabW, height: tabH,
+                    transform: `translate(-50%, -50%) rotate(${rot}deg)`,
+                    border: `1.25px solid ${TOKENS.ink}`,
+                    borderRadius: 10,
+                    background: TOKENS.paper,
+                    padding: tabCollapse > 0.6 ? 0 : '12px 16px',
+                    boxSizing: 'border-box',
+                    opacity: tabO,
+                    overflow: 'hidden',
+                    boxShadow: `0 ${2 + (1-tabCollapse)*4}px ${6 + (1-tabCollapse)*12}px rgba(14,14,12,0.06)`,
+                  }}>
+                    {tabCollapse < 0.7 && (
+                      <>
+                        <div style={{
+                          display: 'flex', gap: 6, alignItems: 'center',
+                          fontFamily: FONT_MONO, fontSize: 10,
+                          color: TOKENS.mute, letterSpacing: '0.08em',
+                          whiteSpace: 'nowrap', overflow: 'hidden',
+                        }}>
+                          <span style={{ width: 5, height: 5, borderRadius: 3,
+                                         background: TOKENS.rule, display: 'inline-block' }}/>
+                          <span style={{ width: 5, height: 5, borderRadius: 3,
+                                         background: TOKENS.rule, display: 'inline-block' }}/>
+                          <span style={{ width: 5, height: 5, borderRadius: 3,
+                                         background: TOKENS.rule, display: 'inline-block' }}/>
+                          <span style={{ marginLeft: 8 }}>{label}</span>
+                        </div>
+                        {Array.from({ length: 5 }).map((_, j) => (
+                          <div key={j} style={{
+                            height: 1, background: TOKENS.rule,
+                            marginTop: 12, width: `${80 - j * 10}%`,
+                          }}/>
+                        ))}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* caption "→ one button" appears after collapse */}
+              <div style={{
+                position: 'absolute', left: 0, right: 0, bottom: 20,
+                textAlign: 'center',
+                opacity: clamp((collapseP - 0.6) * 2.5, 0, 1),
+                fontFamily: FONT_SANS, color: TOKENS.ink,
+                fontSize: 26, fontWeight: 300,
+                letterSpacing: '-0.01em',
+              }}>
+                → one button.
+              </div>
+            </div>
+
+            {/* RIGHT — bullets */}
+            <div style={{
+              position: 'absolute', left: 1020, top: 280, right: 120,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+            }}>
+              <div style={{
+                fontFamily: FONT_MONO, fontSize: 13, letterSpacing: '0.18em',
+                color: TOKENS.mute, marginBottom: 28,
+              }}>
+                WITH MANNA
+              </div>
+              {bullets.map((b, i) => {
+                const appear = 3.4 + i * 0.5;
+                const o = interpolate([appear, appear + 0.45], [0, 1], Easing.easeOutCubic)(t);
+                const ty = interpolate([appear, appear + 0.45], [10, 0], Easing.easeOutCubic)(t);
+                return (
+                  <div key={i} style={{
+                    marginBottom: 34,
+                    opacity: o, transform: `translateY(${ty}px)`,
+                    display: 'flex', gap: 20, alignItems: 'baseline',
+                  }}>
+                    <span style={{
+                      fontFamily: FONT_MONO, fontSize: 14, color: TOKENS.mute,
+                      letterSpacing: '0.12em',
+                    }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span style={{
+                      fontSize: 32, fontWeight: 400, letterSpacing: '-0.015em',
+                      lineHeight: 1.25,
+                    }}>
+                      {b}
+                    </span>
+                  </div>
+                );
+              })}
+
+              {(() => {
+                const appear = 5.4;
+                const o = interpolate([appear, appear + 0.5, dur - 0.6, dur - 0.2],
+                  [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+                return (
+                  <div style={{
+                    marginTop: 40, paddingTop: 28,
+                    borderTop: `1px solid ${TOKENS.rule}`,
+                    opacity: o,
+                    fontFamily: FONT_SANS, color: TOKENS.ink2,
+                    fontSize: 26, fontWeight: 300, letterSpacing: '-0.01em',
+                    fontStyle: 'italic',
+                    lineHeight: 1.4,
+                  }}>
+                    "What used to take three browser tabs now takes one button."
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+// ── Scene 6: "Remembers where you left off" ────────────────────────────────
+function Scene6({ start, end }) {
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        const dur = end - start;
+
+        // cable unplugs at 0.8, gap grows to 2.0, plugs back 3.2–4.0
+        const gap = interpolate([0.6, 2.0, 3.6, 4.6], [0, 110, 110, 0],
+          Easing.easeInOutCubic)(t);
+        const tickP = interpolate([4.4, 5.4], [0, 1], Easing.easeOutCubic)(t);
+        // resume text appears with the tick
+        const resumeO = interpolate([5.0, 5.8, dur - 0.5, dur], [0, 1, 1, 0],
+          Easing.easeInOutCubic)(t);
+
+        // caption below
+        const capO = interpolate([1.0, 1.8, dur - 0.5, dur], [0, 1, 1, 0],
+          Easing.easeInOutCubic)(t);
+
+        // "a week later" marker during gap
+        const weekO = interpolate([2.2, 2.8, 3.2, 3.6], [0, 1, 1, 0],
+          Easing.easeInOutCubic)(t);
+
+        return (
+          <>
+            <ChapterLabel num={6} title="Remembers where you left off." x={96} y={72}/>
+
+            {/* cable illustration centered */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, top: 320,
+              display: 'flex', justifyContent: 'center',
+            }}>
+              <svg width={900} height={160} viewBox="0 0 900 160">
+                {/* left plug (pulled) */}
+                <g transform={`translate(${-gap}, 0)`}>
+                  {/* wire */}
+                  <path d="M 0 80 Q 120 80 200 80" stroke={TOKENS.ink}
+                        strokeWidth={2} fill="none" strokeLinecap="round"/>
+                  {/* connector */}
+                  <rect x={200} y={68} width={40} height={24} rx={3}
+                        fill={TOKENS.ink}/>
+                  <rect x={240} y={74} width={14} height={12}
+                        fill={TOKENS.ink}/>
+                </g>
+                {/* right socket */}
+                <g transform={`translate(${gap}, 0)`}>
+                  <rect x={650} y={56} width={60} height={48} rx={6}
+                        fill={TOKENS.paper} stroke={TOKENS.ink}
+                        strokeWidth={1.25}/>
+                  <rect x={660} y={72} width={18} height={4} fill={TOKENS.ink}/>
+                  <rect x={660} y={84} width={18} height={4} fill={TOKENS.ink}/>
+                  <path d="M 710 80 Q 820 80 900 80" stroke={TOKENS.ink}
+                        strokeWidth={2} fill="none" strokeLinecap="round"/>
+                </g>
+
+                {/* week marker during gap */}
+                {weekO > 0.02 && (
+                  <g opacity={weekO}>
+                    <text x={450} y={46} textAnchor="middle"
+                          fontFamily={FONT_MONO} fontSize={13}
+                          fill={TOKENS.mute} letterSpacing="0.2em">
+                      ONE WEEK LATER
+                    </text>
+                    <line x1={380} y1={54} x2={520} y2={54}
+                          stroke={TOKENS.rule} strokeWidth={0.75}/>
+                  </g>
+                )}
+
+                {/* green/ink tick when resumes */}
+                {tickP > 0.02 && (
+                  <g transform="translate(450, 130)">
+                    <circle cx={0} cy={0} r={16 * tickP}
+                            fill="none" stroke={TOKENS.ink} strokeWidth={1.25}/>
+                    <path d={`M ${-7 * tickP} 0 L ${-2 * tickP} ${5 * tickP} L ${7 * tickP} ${-5 * tickP}`}
+                          fill="none" stroke={TOKENS.ink} strokeWidth={1.5}
+                          strokeLinecap="round" strokeLinejoin="round"
+                          opacity={tickP}/>
+                  </g>
+                )}
+              </svg>
+            </div>
+
+            {/* resume marker — verse */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, top: 540,
+              textAlign: 'center',
+              opacity: resumeO,
+              fontFamily: FONT_MONO, fontSize: 18,
+              color: TOKENS.ink, letterSpacing: '0.08em',
+            }}>
+              RESUMING · PSALM 23 · VERSE 4 · 00:42.3
+            </div>
+
+            {/* caption */}
+            <div style={{
+              position: 'absolute', left: 0, right: 0, bottom: 180,
+              textAlign: 'center',
+              opacity: capO,
+              fontFamily: FONT_SANS, color: TOKENS.ink,
+              fontSize: 38, fontWeight: 300,
+              letterSpacing: '-0.015em',
+              padding: '0 240px',
+              lineHeight: 1.35,
+            }}>
+              Unplug it for a week. Tap once when you're back.
+              <br/>
+              It resumes the exact verse, to the second.
+            </div>
+          </>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+// ── Scene 7: "What's inside" — big numerals ────────────────────────────────
+function Scene7({ start, end }) {
+  const items = [
+    { n: '1,429',   label: 'Bible chapters',       sub: 'BSB · KJV · ESV' },
+    { n: '3,961',   label: 'Dictionary entries',   sub: null },
+    { n: '341,000', label: 'Cross-references',     sub: null },
+    { n: '754,000', label: "Strong's word entries",sub: null },
+    { n: '4',       label: 'Guided reading plans', sub: null },
+  ];
+  return (
+    <Sprite start={start} end={end}>
+      {({ localTime }) => {
+        const t = localTime;
+        const dur = end - start;
+
+        // Numerals count-up animation, staggered
+        return (
+          <>
+            <ChapterLabel num={7} title="What's inside." x={96} y={72}/>
+
+            {/* Row of big numerals */}
+            <div style={{
+              position: 'absolute', left: 96, right: 96, top: 220,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(5, 1fr)',
+              columnGap: 40,
+              alignItems: 'start',
+            }}>
+              {items.map((it, i) => {
+                const appear = 0.6 + i * 0.5;
+                const o = interpolate([appear, appear + 0.5], [0, 1], Easing.easeOutCubic)(t);
+                const ty = interpolate([appear, appear + 0.6], [16, 0], Easing.easeOutCubic)(t);
+                const ruleP = interpolate([appear + 0.3, appear + 1.0], [0, 1],
+                  Easing.easeInOutCubic)(t);
+
+                return (
+                  <div key={i} style={{
+                    opacity: o, transform: `translateY(${ty}px)`,
+                    fontFamily: FONT_SANS, color: TOKENS.ink,
+                    display: 'flex', flexDirection: 'column',
+                    minHeight: 420,
+                  }}>
+                    <div style={{
+                      fontFamily: FONT_MONO, fontSize: 13,
+                      letterSpacing: '0.18em', color: TOKENS.mute,
+                      marginBottom: 20,
+                    }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </div>
+                    <div style={{
+                      fontSize: it.n.length > 5 ? 86 : 120,
+                      fontWeight: 300,
+                      letterSpacing: '-0.04em',
+                      lineHeight: 1,
+                      color: TOKENS.ink,
+                      fontVariantNumeric: 'tabular-nums',
+                    }}>
+                      {it.n}
+                    </div>
+                    <div style={{
+                      width: `${ruleP * 100}%`, height: 1,
+                      background: TOKENS.ink, marginTop: 24, marginBottom: 24,
+                      maxWidth: 240,
+                    }}/>
+                    <div style={{
+                      fontSize: 22, fontWeight: 400,
+                      letterSpacing: '-0.005em',
+                      color: TOKENS.ink, lineHeight: 1.3,
+                    }}>
+                      {it.label}
+                    </div>
+                    {it.sub && (
+                      <div style={{
+                        marginTop: 10,
+                        fontFamily: FONT_MONO, fontSize: 12,
+                        letterSpacing: '0.16em', color: TOKENS.mute,
+                      }}>
+                        {it.sub}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Final tagline */}
+            {(() => {
+              const appear = 3.8;
+              const o = interpolate([appear, appear + 0.7, dur - 0.3, dur],
+                [0, 1, 1, 0], Easing.easeInOutCubic)(t);
+              return (
+                <div style={{
+                  position: 'absolute', left: 0, right: 0, bottom: 140,
+                  textAlign: 'center',
+                  opacity: o,
+                  fontFamily: FONT_SANS, color: TOKENS.ink,
+                }}>
+                  <div style={{
+                    fontSize: 56, fontWeight: 300, letterSpacing: '-0.025em',
+                  }}>
+                    One button. Any question.
+                  </div>
+                  <div style={{
+                    marginTop: 14,
+                    fontFamily: FONT_MONO, fontSize: 13,
+                    letterSpacing: '0.28em', color: TOKENS.mute,
+                  }}>
+                    M · A · N · N · A
+                  </div>
+                </div>
+              );
+            })()}
+          </>
+        );
+      }}
+    </Sprite>
+  );
+}
+
+Object.assign(window, { Scene4, Scene5, Scene6, Scene7 });
+
+
+</script>
+
+<script type="text/babel">
+// Scene timing — slow, contemplative pacing.
+// Scene 1: 0  → 8.5    One button (8.5)
+// Scene 2: 8.5 → 20.5   What you can ask (12)
+// Scene 3: 20.5 → 32    Just you and God (11.5)
+// Scene 4: 32 → 42      Nothing leaves your home (10)
+// Scene 5: 42 → 53      Deeper study (11)
+// Scene 6: 53 → 62      Remembers where you left off (9)
+// Scene 7: 62 → 75      What's inside (13)
+const DURATION = 82;
+
+// Timestamp label updater — writes data-screen-label each second.
+function TimestampLabel() {
+  const t = useTime();
+  React.useEffect(() => {
+    const root = document.getElementById('video-root');
+    if (!root) return;
+    const s = Math.floor(t);
+    const cur = root.getAttribute('data-screen-label');
+    const next = `t=${String(s).padStart(2, '0')}s`;
+    if (cur !== next) root.setAttribute('data-screen-label', next);
+  }, [t]);
+  return null;
+}
+
+// Persistent chapter label — single element at top-left, text swaps
+// between scenes with a short crossfade. Avoids the re-mount-per-scene
+// fade-in-from-nothing effect when each Sprite rendered its own label.
+function ChapterBar() {
+  const t = useTime();
+  const scenes = [
+    { at: 0,    num: 1, title: 'One button. Any question.' },
+    { at: 11,   num: 2, title: 'Things you can ask out loud' },
+    { at: 27.5, num: 3, title: 'Just you and God.' },
+    { at: 39,   num: 4, title: 'Nothing leaves your home.' },
+    { at: 49,   num: 5, title: 'Deeper study, in seconds.' },
+    { at: 60,   num: 6, title: 'Remembers where you left off.' },
+    { at: 69,   num: 7, title: "What's inside." },
+  ];
+  let cur = scenes[0];
+  for (const s of scenes) if (t >= s.at) cur = s;
+  // crossfade within 0.35s of scene boundary
+  const dt = t - cur.at;
+  const o = clamp(dt / 0.35, 0, 1);
+  return (
+    <div style={{
+      position: 'absolute', left: 96, top: 72,
+      display: 'flex', alignItems: 'center', gap: 14,
+      color: TOKENS.ink,
+      fontFamily: FONT_SANS,
+      opacity: o,
+      transform: `translateY(${(1 - o) * 4}px)`,
+    }}>
+      <span style={{ fontFamily: FONT_MONO, fontSize: 13, letterSpacing: '0.12em', color: TOKENS.mute }}>
+        {String(cur.num).padStart(2, '0')}
+      </span>
+      <span style={{ width: 24, height: 1, background: TOKENS.rule, display: 'inline-block' }}/>
+      <span style={{ fontSize: 14, letterSpacing: '0.18em', textTransform: 'uppercase', fontWeight: 500 }}>
+        {cur.title}
+      </span>
+    </div>
+  );
+}
+
+// Subtle progress ticker in bottom-left, mono, shows scene name.
+function SceneTicker() {
+  const t = useTime();
+  const scenes = [
+    { at: 0,    name: 'ONE BUTTON. ANY QUESTION.' },
+    { at: 11,   name: 'THINGS YOU CAN ASK OUT LOUD' },
+    { at: 27.5, name: 'JUST YOU AND GOD' },
+    { at: 39,   name: 'NOTHING LEAVES YOUR HOME' },
+    { at: 49,   name: 'DEEPER STUDY, IN SECONDS' },
+    { at: 60,   name: 'REMEMBERS WHERE YOU LEFT OFF' },
+    { at: 69,   name: "WHAT\u2019S INSIDE" },
+  ];
+  let cur = scenes[0];
+  for (const s of scenes) if (t >= s.at) cur = s;
+  const idx = scenes.indexOf(cur);
+  return (
+    <div style={{
+      position: 'absolute', left: 96, bottom: 72,
+      fontFamily: FONT_MONO, fontSize: 12,
+      color: TOKENS.mute, letterSpacing: '0.16em',
+      display: 'flex', gap: 16, alignItems: 'center',
+    }}>
+      <span>{String(idx + 1).padStart(2, '0')} / {String(scenes.length).padStart(2, '0')}</span>
+      <span style={{ width: 24, height: 1, background: TOKENS.rule }}/>
+      <span>{cur.name}</span>
+    </div>
+  );
+}
+
+// Top-right wordmark, always visible.
+function Wordmark() {
+  return (
+    <div style={{
+      position: 'absolute', right: 96, top: 64,
+      textAlign: 'right',
+      fontFamily: FONT_SANS, color: TOKENS.ink,
+    }}>
+      <div style={{ fontSize: 18, letterSpacing: '0.32em', fontWeight: 500 }}>
+        M A N N A
+      </div>
+      <div style={{
+        marginTop: 6,
+        fontFamily: FONT_MONO, fontSize: 11,
+        letterSpacing: '0.22em', color: TOKENS.mute,
+      }}>
+        THE SPOKEN BIBLE COMPANION
+      </div>
+    </div>
+  );
+}
+
+function Video() {
+  return (
+    <div id="video-root" data-screen-label="t=00s"
+         style={{ position: 'absolute', inset: 0 }}>
+      <Stage width={1920} height={1080} duration={DURATION}
+             background={TOKENS.paper} persistKey="manna-video">
+        <Wordmark/>
+        <ChapterBar/>
+        <SceneTicker/>
+        <TimestampLabel/>
+
+        <Scene1 start={0}     end={11}/>
+        <Scene2 start={11}    end={27.5}/>
+        <Scene3 start={27.5}  end={39}/>
+        <Scene4 start={39}    end={49}/>
+        <Scene5 start={49}    end={60}/>
+        <Scene6 start={60}    end={69}/>
+        <Scene7 start={69}    end={82}/>
+      </Stage>
+    </div>
+  );
+}
+
+// Wait for all babel scripts to be ready (Stage, scenes) before mounting.
+function boot() {
+  if (typeof window.Stage === 'undefined' ||
+      typeof window.Scene1 === 'undefined' ||
+      typeof window.Scene7 === 'undefined') {
+    return setTimeout(boot, 30);
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<Video/>);
+}
+boot();
+</script>
+</body>
+</html>
